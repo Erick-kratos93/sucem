@@ -7,8 +7,11 @@ Reglas obligatorias del proyecto. El contexto acumulado se guarda en `SESSIONS.m
 - Sitio web informativo de SUCEM (arte marcial), sin interacciones por ahora.
 - Migración 1:1 desde WordPress a Astro. El rediseño se decidirá después.
 - Todo el contenido, la interfaz y la comunicación con el usuario van en español.
-- El proyecto se publicará en Git y se desplegará en Cloudflare cuando esté terminado.
-  Hasta esa fase no se configura Git, ni adaptador de Cloudflare, ni recursos de Cloudflare.
+- El repositorio Git ya existe en GitHub (`Erick-kratos93/sucem`), con `main` como
+  rama de producción y `develop` como rama de trabajo.
+- El despliegue usa Cloudflare Pages conectado al repositorio, sin adaptador de Astro
+  ni dominio personalizado. Mientras el sitio no esté terminado no se publica en el
+  dominio de producción (`sucem.com.mx`).
 
 ## Idioma y nomenclatura
 
@@ -157,13 +160,22 @@ Gestionar con `pnpm astro dev status`, `pnpm astro dev stop` y
 - No hay scripts de pruebas, lint ni typecheck. Verificar con `pnpm build`.
 - `astro check` no está disponible hasta instalar `@astrojs/check` y `typescript`.
 
+## Despliegue
+
+- Cloudflare Pages conectado al repositorio Git de GitHub; rama de producción `main`.
+- Build command: `pnpm build`. Output directory: `dist`. Root: `/`.
+- Node `24.16.0` fijado en `.node-version`; pnpm `11.18.0` fijado en `packageManager`.
+- Salida estática: no añadir `@astrojs/cloudflare` ni `wrangler` salvo que se requiera
+  SSR o funciones.
+- Sin dominio personalizado mientras el sitio no esté terminado.
+
 ## Entorno
 
 - Node >= 22.23.4 (`engines` de `package.json`); instalado v24.16.0.
 - Windows PowerShell puede bloquear `pnpm.ps1` por política de ejecución. Usar
   `pnpm.cmd ...` o `cmd /c "pnpm ..."`.
-- Esta copia no es un repositorio Git (no existe `.git`). No usar Git para diffs ni
-  historial.
+- Es un repositorio Git con remoto `origin` en GitHub (`Erick-kratos93/sucem`).
+  `main` es la rama de producción y `develop` la de trabajo.
 
 ## Sesiones
 

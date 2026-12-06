@@ -411,3 +411,146 @@ Las reglas permanentes se promueven a `AGENTS.md`.
 - Decidir si se fuerza la fidelidad estricta del header y héroe móvil o se conserva la
   altura actual por legibilidad.
 - Configurar Git y Cloudflare al publicar la maqueta, según las reglas del proyecto.
+
+## 2026-11-21 — Sesión 008: Planificación del refactor de contenido y estructura
+
+### Objetivo
+
+- Dejar documentada como próxima tarea la eliminación de la capa de contenido de Astro
+  y la reorganización de estilos y scripts, sin ejecutar el refactor en esta sesión.
+- Revisar el proyecto frente a clean architecture y al criterio de organización
+  "cada cosa en su lugar": CSS con CSS, JS con JS, componentes con componentes y
+  páginas con páginas.
+
+### Contexto y hallazgos
+
+- El contenido vive en 51 archivos JSON: `pages` (4), `home` (1),
+  `institutions` (10), `instructors` (27) y `videos` (9), más 9 archivos Markdown en
+  `structure-tabs`. `src/content.config.ts` define 6 colecciones con `glob`.
+- Los textos extraídos de Elementor son cadenas HTML dentro de los JSON y se pintan
+  con `set:html` en `Prose.astro:15` y en celdas de `StructureTabPanel.astro:64`.
+  Los Markdown mezclan `###`, listas y `<br />`, y se renderizan con `render(tab)`.
+- La dirección de dependencias es correcta: `pages → presentation → application`,
+  con `config` como módulo transversal. No hay imports inversos, `:global()` ni
+  bloques `<style>` inline. No existen carpetas `domain/` ni `infrastructure/`.
+- Hay 19 CSS junto a su componente, sección o layout (10, 8 y 1 respectivamente),
+  además de `global.css`, `tokens.css` y `fonts.css` en `src/styles/`. Esa ubicación
+  coincide con el árbol actual de `AGENTS.md`, pero no con la preferencia de
+  separar archivos por tipo.
+- Hay 5 scripts inline: Header, ContactForm, StructureTabs, InstructorTable e
+  InstructorProfiles. ContactForm importa `config` desde el script del cliente.
+- Hay valores incrustados en CSS de componentes: `#000000`, `#333333`, `rgb(...)` y
+  breakpoints `1024px`/`767px`, mientras `AGENTS.md` exige usar tokens.
+- Concentrar 27 profesores, 10 instituciones y 9 pestañas en las secciones plantea
+  riesgo de archivos monolíticos, prohibidos por `AGENTS.md`.
+
+### Decisiones
+
+- El contenido migrado pasa a literales en los componentes de sección. Desaparecen
+  los 51 JSON, los 9 Markdown y `src/content.config.ts`.
+- El texto de los héroes se escribe en la sección correspondiente y se pasa como
+  prop a `PageHero`, que sigue siendo genérico y reutilizable.
+- Los datos repetidos se declaran como arrays tipados en el frontmatter de cada
+  sección, con `id` explícito para conservar anclas, diálogos y pestañas.
+- Se crean tipos en `src/domain/content/`. El tipo de imagen será un genérico
+  `TImage`, instanciado en presentación, para que `domain` no importe Astro.
+- El CSS se centraliza en `src/styles/components/`, `src/styles/sections/` y
+  `src/styles/layouts/`, conservando los nombres `*.styles.css` e importándolos
+  desde cada `.astro`. Los 3 archivos base permanecen en `src/styles/`.
+- Los 5 scripts inline se extraen a `src/scripts/*.ts`; cada `.astro` importa su
+  módulo correspondiente.
+- Se tokenizan los valores sueltos detectados en CSS, sin cambios visuales.
+- Al ejecutarse la tarea se actualizan `AGENTS.md` y `SESSIONS.md`. No se añaden
+  dependencias ni se configuran Git o Cloudflare.
+
+### Cambios
+
+- Únicamente se agrega esta entrada a `SESSIONS.md`. No se modifica código ni
+  `AGENTS.md`.
+
+### Pendientes — próxima tarea
+
+1. Capturar la base: `pnpm.cmd build` y copiar `dist/` a
+   `%TEMP%\opencode\sucem\baseline-dist` para comparar el HTML generado.
+2. Crear `src/domain/content/ContentTypes.ts` con `InstructorRecord`,
+   `InstructorProfileRecord`, `InstructorGalleryItem`, `InstitutionRecord`,
+   `CourseVideo`, `StructureTabRecord` y `StructureSectionRecord`. Sustituir
+   `CollectionEntry` en los `.types.ts` y eliminar los props de contenido que
+   dejen de usarse.
+3. Crear `src/styles/{components,sections,layouts}` y `src/scripts`, mover los
+   19 CSS y extraer los 5 scripts. Actualizar todos los imports relativos.
+4. Migrar el contenido a `HomePage.astro`, `StructurePage.astro`,
+   `InstitutionsPage.astro`, `InstructorsPage.astro` y `ContactPage.astro`:
+   literales, arrays con `id`, imágenes importadas y conversiones Markdown a HTML
+   para `Prose`. Dejar las 5 rutas con metadatos literales y sin props de contenido.
+5. Eliminar `src/content.config.ts` y `src/content/`, y regenerar `.astro/` con
+   `pnpm.cmd astro sync`.
+6. Actualizar `AGENTS.md` con el nuevo árbol de carpetas, el contenido en
+   componentes, la ausencia de Content Collections y el dominio sin Astro.
+   Agregar a `SESSIONS.md` la entrada de ejecución correspondiente.
+7. Verificar con `pnpm.cmd build`, búsqueda de cero referencias a `astro:content`,
+   `CollectionEntry`, `src/content`, `<script>` inline y CSS local en componentes;
+   diff del HTML contra la base y QA con CDP a 1440×900 y 390×900 (menú, búsqueda,
+   paginación, diálogos, mapas, anclas y `mailto`).
+
+### Riesgos previstos
+
+- La conversión manual de los 9 Markdown a HTML debe conservar encabezados,
+  listas, negritas y `<br />`; se valida con el diff contra la base.
+- Los `id` que antes generaba el loader desde el nombre de archivo deben
+  declararse explícitamente para no romper anclas ni diálogos.
+- Centralizar CSS cargando todo desde `global.css` cambiaría el cascade y
+  cargaría estilos de todas las rutas; por eso cada `.astro` sigue importando
+  su propio archivo desde la nueva ubicación.
+- Extraer scripts puede alterar el orden de ejecución o el alcance de las
+  variables; se comprueba cada interacción en el QA.
+- El genérico `TImage` evita que `domain` importe Astro; conviene revisarlo en
+  la verificación de tipos del build.
+- Si una sección queda demasiado extensa, se vigila el límite de archivos
+  monolíticos sin separar el contenido en archivos `.content.ts`, porque eso
+  contradice la decisión tomada.
+
+## 2026-12-05 — Sesión 009: conexión con Cloudflare Pages
+
+### Objetivo
+
+- Conectar el repositorio GitHub a Cloudflare Pages para obtener una URL
+  `*.pages.dev`, sin publicar en el dominio de producción y sin adaptador de Cloudflare.
+
+### Contexto y hallazgos
+
+- El repositorio ya existía en GitHub (`Erick-kratos93/sucem`) con `main` y `develop`
+  en el commit inicial; la entrada de la Sesión 008 estaba sin commitear.
+- Cloudflare Pages con integración Git lanza un primer build/deploy al guardar; no
+  existe una opción de conectar el repositorio sin desplegar.
+- El sitio es estático (`output: static`), por lo que no requiere `@astrojs/cloudflare`
+  ni `wrangler`; Pages compila `pnpm build` y publica `dist`.
+
+### Decisiones
+
+- Rama de producción: `main`.
+- Se acepta un único primer deploy a `*.pages.dev`; no se configura dominio
+  personalizado ni se publica en `sucem.com.mx` mientras el sitio no esté terminado.
+- Fijar Node `24.16.0` en `.node-version` y pnpm `11.18.0` mediante `packageManager`.
+- Build command `pnpm build`, output directory `dist`, root `/`.
+
+### Cambios
+
+- `package.json`: nuevo campo `packageManager` con pnpm `11.18.0`.
+- `.node-version`: Node `24.16.0`.
+- `AGENTS.md`: nueva sección «Despliegue»; actualizados «Proyecto» y «Entorno» para
+  reflejar que el repositorio Git ya existe y que Cloudflare Pages se usa sin adaptador
+  ni dominio personalizado.
+- `SESSIONS.md`: esta entrada, que incluye también la Sesión 008 pendiente de commit.
+
+### Verificación
+
+- `pnpm.cmd build` correcto: 5 páginas generadas y 42 imágenes optimizadas.
+
+### Pendientes
+
+- Finalizar la conexión en el panel de Cloudflare (OAuth de GitHub, build/output y
+  variable `NODE_VERSION`).
+- Comprobar el primer build y las 5 rutas en la URL `*.pages.dev`.
+- Decidir si se desactiva «Automatic deployments» después del primer build.
+- El refactor de la Sesión 008 sigue pendiente y es independiente de esta conexión.
