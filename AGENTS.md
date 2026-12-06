@@ -167,9 +167,14 @@ Gestionar con `pnpm astro dev status`, `pnpm astro dev stop` y
   producción `main`.
 - URL de vista previa: `https://sucem.erick-paae93.workers.dev`.
 - Build command: `pnpm build`. Output directory: `dist`. Root: `/`.
+- Deploy command: `npx wrangler deploy` (no `wrangler preview`).
+- Configuración del Worker en `wrangler.jsonc`: nombre `sucem`, Worker solo de assets
+  con `assets.directory` en `./dist`.
 - Node `24.16.0` fijado en `.node-version`; pnpm `11.18.0` fijado en `packageManager`.
-- Salida estática: no añadir `@astrojs/cloudflare` ni `wrangler` salvo que se requiera
-  SSR o funciones; el Worker sirve `dist` tal cual.
+- Salida estática: no añadir `@astrojs/cloudflare` ni `wrangler` como dependencia salvo
+  que se requiera SSR o funciones; el Worker sirve `dist` tal cual. Wrangler se usa solo
+  vía `npx` en el deploy, por lo que un `wrangler.jsonc` versionado evita que se ejecute
+  `wrangler setup` y añada el adaptador.
 - Sin dominio personalizado mientras el sitio no esté terminado. Cuando se adquiera
   `sucem.com.mx`, deberá tener los nameservers en Cloudflare y se añadirá como Custom
   Domain del Worker.
