@@ -575,3 +575,50 @@ Las reglas permanentes se promueven a `AGENTS.md`.
   y reactivarlo (o publicar manualmente) al terminar y validar.
 - QA del deploy publicado: assets, fuentes e interacciones.
 - Refactor de la Sesión 008.
+
+## 2026-12-05 — Sesión 010: corrección del pipeline de deploy
+
+### Objetivo
+
+- Corregir el deploy de Cloudflare Workers sin adaptador y sin desactivar el auto-deploy.
+
+### Contexto y hallazgos
+
+- El build era correcto, pero el paso de deploy fallaba. Primero `npx wrangler preview`
+  exigía un bloque `previews`; después `npx wrangler deploy` no encontraba configuración,
+  ejecutó `wrangler setup` en modo no interactivo, intentó `astro add cloudflare`
+  (adaptador, Cloudflare Images y KV) y terminó con `The name in your wrangler.json file
+  (sucem) must match the name of your Worker`.
+- Todo ocurrió en el entorno de build efímero: el repositorio local y GitHub quedaron
+  intactos (sin `wrangler.jsonc`, sin `@astrojs/cloudflare`, `package.json` sin cambios).
+- El Worker `sucem` existe y sirve `https://sucem.erick-paae93.workers.dev`; el sitio
+  seguía funcionando con el deploy anterior.
+
+### Decisiones
+
+- Versionar `wrangler.jsonc` como Worker solo de assets (`name: sucem`,
+  `assets.directory: ./dist`, `compatibility_date`) para que `wrangler deploy` use la
+  configuración del repo y no dispare `wrangler setup` ni añada el adaptador.
+- Mantener el deploy command del panel en `npx wrangler deploy` (sin `wrangler preview`)
+  y el auto-deploy activo.
+- No añadir `@astrojs/cloudflare` ni `wrangler` como dependencia; Wrangler se usa solo
+  vía `npx` en el deploy.
+
+### Cambios
+
+- `wrangler.jsonc`: nuevo archivo de configuración del Worker de assets.
+- `.gitignore`: se ignora `.wrangler/` (estado local de Wrangler).
+- `AGENTS.md`: sección «Despliegue» con `wrangler.jsonc`, el deploy command correcto y
+  la nota de que Wrangler se usa solo vía `npx`.
+- `SESSIONS.md`: esta entrada.
+
+### Verificación
+
+- `pnpm.cmd build` correcto: 5 páginas y 42 imágenes, salida estática.
+
+### Pendientes
+
+- Confirmar en el panel que el siguiente build termina con deploy **Active** y que las
+  5 rutas siguen respondiendo 200.
+- QA del deploy publicado (assets, fuentes e interacciones).
+- Refactor de la Sesión 008.
