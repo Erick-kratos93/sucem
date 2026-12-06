@@ -554,3 +554,24 @@ Las reglas permanentes se promueven a `AGENTS.md`.
 - Comprobar el primer build y las 5 rutas en la URL `*.pages.dev`.
 - Decidir si se desactiva «Automatic deployments» después del primer build.
 - El refactor de la Sesión 008 sigue pendiente y es independiente de esta conexión.
+
+## 2026-12-05 — Sesión 009 (corrección): Cloudflare Workers, no Pages
+
+### Corrección
+
+- La conexión se hizo mediante Cloudflare Workers con assets estáticos, no Cloudflare
+  Pages. La URL de vista previa es `https://sucem.erick-paae93.workers.dev`.
+- El build del primer despliegue terminó correctamente y las 5 rutas responden HTTP 200
+  con contenido.
+- Se mantiene el resto de decisiones de la Sesión 009: rama de producción `main`, sin
+  dominio personalizado, Node `24.16.0` y pnpm `11.18.0`.
+- `AGENTS.md` se actualiza para hablar de Workers (assets estáticos) y de la URL real.
+- Para el dominio futuro bastará con que `sucem.com.mx` tenga los nameservers en
+  Cloudflare y añadirlo como Custom Domain del Worker.
+
+### Pendientes
+
+- Desactivar el despliegue automático mientras se ejecuta el refactor de la Sesión 008
+  y reactivarlo (o publicar manualmente) al terminar y validar.
+- QA del deploy publicado: assets, fuentes e interacciones.
+- Refactor de la Sesión 008.

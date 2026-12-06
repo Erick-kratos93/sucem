@@ -9,9 +9,10 @@ Reglas obligatorias del proyecto. El contexto acumulado se guarda en `SESSIONS.m
 - Todo el contenido, la interfaz y la comunicación con el usuario van en español.
 - El repositorio Git ya existe en GitHub (`Erick-kratos93/sucem`), con `main` como
   rama de producción y `develop` como rama de trabajo.
-- El despliegue usa Cloudflare Pages conectado al repositorio, sin adaptador de Astro
-  ni dominio personalizado. Mientras el sitio no esté terminado no se publica en el
-  dominio de producción (`sucem.com.mx`).
+- El despliegue usa Cloudflare Workers (assets estáticos) conectado al repositorio, sin
+  adaptador de Astro ni dominio personalizado. La URL de vista previa es
+  `https://sucem.erick-paae93.workers.dev`. Mientras el sitio no esté terminado no se
+  publica en el dominio de producción (`sucem.com.mx`).
 
 ## Idioma y nomenclatura
 
@@ -162,12 +163,16 @@ Gestionar con `pnpm astro dev status`, `pnpm astro dev stop` y
 
 ## Despliegue
 
-- Cloudflare Pages conectado al repositorio Git de GitHub; rama de producción `main`.
+- Cloudflare Workers (assets estáticos) conectado al repositorio Git de GitHub; rama de
+  producción `main`.
+- URL de vista previa: `https://sucem.erick-paae93.workers.dev`.
 - Build command: `pnpm build`. Output directory: `dist`. Root: `/`.
 - Node `24.16.0` fijado en `.node-version`; pnpm `11.18.0` fijado en `packageManager`.
 - Salida estática: no añadir `@astrojs/cloudflare` ni `wrangler` salvo que se requiera
-  SSR o funciones.
-- Sin dominio personalizado mientras el sitio no esté terminado.
+  SSR o funciones; el Worker sirve `dist` tal cual.
+- Sin dominio personalizado mientras el sitio no esté terminado. Cuando se adquiera
+  `sucem.com.mx`, deberá tener los nameservers en Cloudflare y se añadirá como Custom
+  Domain del Worker.
 
 ## Entorno
 
